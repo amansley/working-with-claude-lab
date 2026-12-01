@@ -104,8 +104,65 @@
 
   // ---------- App ----------
 
+  // ---------- Theme (TODO-231) ----------
+
+  var THEME_KEY = 'ops-dashboard-theme';
+  var THEMES = ['light', 'dark'];
+  var DEFAULT_THEME = 'dark';
+
+  /** The stored theme if it is one we know, otherwise the default. Storage may be unavailable. */
+  function readTheme(storage) {
+    var stored = null;
+    try {
+      stored = storage ? storage.getItem(THEME_KEY) : null;
+    } catch (e) {
+      stored = null;
+    }
+    return THEMES.indexOf(stored) === -1 ? DEFAULT_THEME : stored;
+  }
+
+  function saveTheme(storage, theme) {
+    try {
+      if (storage) storage.setItem(THEME_KEY, theme);
+    } catch (e) {
+      // Private mode or blocked storage: the theme still applies for this visit.
+    }
+  }
+
+  function initTheme(document, button) {
+    var view = document.defaultView;
+    var storage = null;
+    try {
+      storage = view ? view.localStorage : null;
+    } catch (e) {
+      storage = null;
+    }
+
+    function apply(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      if (button) {
+        // The sun/moon icon is picked by CSS from data-theme; only the text label lives here.
+        var label = 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme';
+        button.setAttribute('aria-label', label);
+        button.setAttribute('title', label);
+      }
+    }
+
+    apply(readTheme(storage));
+
+    if (button) {
+      button.addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        apply(next);
+        saveTheme(storage, next);
+      });
+    }
+  }
+
   function initApp(document, fetchImpl) {
     var api = createApi(fetchImpl);
+
+    initTheme(document, document.getElementById('theme-toggle'));
 
     var els = {
       status: document.getElementById('status-line'),
